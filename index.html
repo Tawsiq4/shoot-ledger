@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shoot Ledger – wedding photography payments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EFF2D0; --surface:#FDFDF0; --ink:#2F3A12; --muted:#6B7829; --line:#D6DCA4;
+  --dark:#5F7620; --on-dark:#FFFFFF; --accent:#D1A02E; --paid:#3C7A1F; --warn:#B8791A; 
+  --primary:#5F7620; --on-primary:#FFFFFF; --danger:#A8432C;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media not all{
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#1F2410; --surface:#2A311A; --ink:#E6EAD2; --muted:#A7B27A; --line:#3E4826;
+    --dark:#3E4A21; --on-dark:#EAEEDA; --accent:#A8B86A; --paid:#B5CC7A; --warn:#D9B85F;
+    --primary:#C9D59A; --on-primary:#22290F; --danger:#E0917E;
+  }
+}
+:root[data-theme="off"]{
+  color-scheme:dark;
+  --bg:#1F2410; --surface:#2A311A; --ink:#E6EAD2; --muted:#A7B27A; --line:#3E4826;
+  --dark:#3E4A21; --on-dark:#EAEEDA; --accent:#A8B86A; --paid:#B5CC7A; --warn:#D9B85F;
+  --primary:#C9D59A; --on-primary:#22290F; --danger:#E0917E;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--dark);z-index:10}
+h1,h2,.big{font-family:Fraunces,Georgia,serif}
+header{background:var(--dark);color:var(--on-dark);padding:28px 20px 76px;border-bottom:5px solid var(--accent)}
+.wrap{max-width:860px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:1.5rem;font-weight:700}
+.top p{margin:2px 0 0;opacity:.8;font-size:.92rem}
+select,input,textarea,button{font:inherit;color:inherit}
+.cur{background:transparent;border:1px solid rgba(234,238,218,.4);color:var(--on-dark);border-radius:8px;padding:6px 8px}
+.cur option{color:#2C3317}
+.hero{margin-top:32px}
+.hero small{display:block;opacity:.8;font-size:.95rem}
+.big{color:#DCE5A6;font-size:clamp(2.6rem,9vw,4rem);font-weight:700;line-height:1.1;letter-spacing:-.01em}
+main{margin:-48px auto 40px;padding:0 20px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat span{color:var(--muted);font-size:.88rem}
+.stat b{display:block;font-family:Fraunces,Georgia,serif;font-size:1.4rem}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 12px}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;padding:6px 12px;border-radius:7px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.search{flex:1;min-width:140px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.btn{background:var(--primary);color:var(--on-primary);border:0;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.list{display:grid;gap:10px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mute,var(--accent));border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+.row.paid{--mute:var(--paid)} .row.partial{--mute:var(--warn)} .row.unpaid{--mute:var(--danger)}
+.row h2{margin:0;font-size:1.1rem}
+.meta{color:var(--muted);font-size:.88rem}
+.amt{text-align:right;font-family:Fraunces,Georgia,serif;font-size:1.2rem;font-weight:700}
+.amt small{display:block;font-family:Figtree,sans-serif;font-weight:500;font-size:.82rem;color:var(--muted)}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acts button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.88rem}
+.acts .pay{background:var(--primary);color:var(--on-primary);border-color:transparent;font-weight:600}
+.acts .del{color:var(--danger);margin-left:auto}
+.tag{font-size:.82rem;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--mute)}
+.paid .tag{color:var(--paid)} .partial .tag{color:var(--warn)} .unpaid .tag{color:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:36px 12px;border:1px dashed var(--line);border-radius:12px}
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(30,36,14,.55)}
+dialog h2{margin:0 0 12px}
+label{display:block;font-size:.88rem;color:var(--muted);margin-top:10px}
+dialog input,dialog textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px}
+@media (max-width:480px){.row{grid-template-columns:1fr}.amt{text-align:left}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1>Shoot Ledger</h1><p>Weddings booked, money owed, money received.</p></div>
+    <select class="cur" id="cur" aria-label="Currency"><option>৳</option><option>$</option><option>€</option><option>£</option><option>₹</option></select>
+  </div>
+  <div class="hero"><small>Still to collect</small><div class="big" id="due">0</div></div>
+</div></header>
+
+<main><div class="wrap">
+  <section class="stats">
+    <div class="stat"><span>Collected</span><b id="got">0</b><div class="bar"><i id="pct"></i></div></div>
+    <div class="stat"><span>Total booked</span><b id="tot">0</b><span id="cnt"></span></div>
+  </section>
+
+  <div class="tools">
+    <div class="tabs" role="group" aria-label="Filter">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="unpaid" aria-pressed="false">Unpaid</button>
+      <button data-f="paid" aria-pressed="false">Paid</button>
+    </div>
+    <input class="search" id="q" type="search" placeholder="Search event or name" aria-label="Search">
+    <button class="btn" id="add">Add work</button>
+  </div>
+  <div class="list" id="list"></div>
+</div></main>
+<footer>Saved in this browser only. Use the same device and browser to see your list again.</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="f">
+    <h2 id="dt">Add work</h2>
+    <label>Type of event<input name="event" required list="evs" placeholder="Wedding, Holud, Reception…" maxlength="80"></label>
+    <datalist id="evs"><option value="Wedding"><option value="Holud"><option value="Engagement"><option value="Reception"><option value="Pre-wedding shoot"><option value="Bridal shoot"><option value="Birthday"><option value="Corporate"></datalist>
+    <label>Couple or client name (optional)<input name="client" maxlength="80"></label>
+    <div class="two">
+      <label>Event date<input name="date" type="date" required></label>
+      <label>Total amount<input name="amount" type="number" min="0" step="any" required></label>
+    </div>
+    <label>Advance already received<input name="received" type="number" min="0" step="any" value="0"></label>
+    <label>Note<textarea name="note" rows="2" maxlength="200"></textarea></label>
+    <div class="end"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn" id="save">Save work</button></div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+  var KEY="shootLedger.v1", CK="shootLedger.cur";
+  var works=[], filter="all", editId=null, cur="৳";
+  try{works=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){works=[]}
+  try{cur=localStorage.getItem(CK)||"৳"}catch(e){}
+  var $=function(id){return document.getElementById(id)};
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function money(n){return cur+" "+Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})}
+  function status(w){return w.received>=w.amount?"paid":(w.received>0?"partial":"unpaid")}
+  function fdate(d){var t=new Date(d+"T00:00:00");return isNaN(t)?d:t.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
+  function today(){return new Date().toISOString().slice(0,10)}
+
+  function render(){
+    var tot=0,got=0;
+    works.forEach(function(w){tot+=w.amount;got+=Math.min(w.received,w.amount)});
+    $("due").textContent=money(tot-got); $("got").textContent=money(got); $("tot").textContent=money(tot);
+    $("cnt").textContent=works.length+(works.length===1?" job":" jobs");
+    $("pct").style.width=(tot?Math.round(got/tot*100):0)+"%";
+    $("cur").value=cur;
+    var q=$("q").value.trim().toLowerCase();
+    var rows=works.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).filter(function(w){
+      var s=status(w);
+      if(filter==="paid"&&s!=="paid")return false;
+      if(filter==="unpaid"&&s==="paid")return false;
+      return !q||(w.client+" "+w.event).toLowerCase().indexOf(q)>-1;
+    });
+    if(!rows.length){
+      $("list").innerHTML='<div class="empty">'+(works.length?"No jobs match this view.":"No work added yet. Add your first wedding to start tracking payments.")+"</div>";
+      return;
+    }
+    $("list").innerHTML=rows.map(function(w){
+      var s=status(w), due=Math.max(w.amount-w.received,0);
+      var label=s==="paid"?"Paid":(s==="partial"?"Part paid":"Unpaid");
+      return '<article class="row '+s+'" data-id="'+w.id+'">'+
+        '<div><h2>'+esc(w.event||w.client)+'</h2><div class="meta">'+esc(w.event&&w.client?w.client+", ":"")+fdate(w.date)+(w.paidOn&&s==="paid"?" (paid "+fdate(w.paidOn)+")":"")+'</div>'+
+        (w.note?'<div class="meta">'+esc(w.note)+'</div>':'')+'</div>'+
+        '<div class="amt">'+money(w.amount)+'<small>'+(s==="paid"?"Received in full":"Due "+money(due))+'</small></div>'+
+        '<div class="acts"><span class="tag">'+label+'</span>'+
+        (s==="paid"?'<button data-a="unpay">Mark unpaid</button>':'<button class="pay" data-a="pay">Mark as paid</button>')+
+        '<button data-a="edit">Edit</button><button class="del" data-a="del">Delete</button></div></article>';
+    }).join("");
+  }
+
+  $("list").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-a]"); if(!b)return;
+    var id=b.closest(".row").dataset.id, w=works.filter(function(x){return x.id===id})[0]; if(!w)return;
+    var a=b.dataset.a;
+    if(a==="pay"){w.received=w.amount;w.paidOn=today()}
+    else if(a==="unpay"){w.received=0;w.paidOn=""}
+    else if(a==="del"){if(!confirm("Delete this work ("+(w.event||w.client)+")?"))return;works=works.filter(function(x){return x!==w})}
+    else if(a==="edit"){openForm(w);return}
+    save();render();
+  });
+
+  function openForm(w){
+    editId=w?w.id:null; var f=$("f"); f.reset();
+    $("dt").textContent=w?"Edit work":"Add work";
+    f.client.value=w?w.client:""; f.event.value=w?w.event:""; f.date.value=w?w.date:today();
+    f.amount.value=w?w.amount:""; f.received.value=w?w.received:0; f.note.value=w?w.note:"";
+    $("dlg").showModal();
+  }
+  $("add").onclick=function(){openForm(null)};
+  $("cancel").onclick=function(){$("dlg").close()};
+  $("f").addEventListener("submit",function(e){
+    var f=$("f"), amount=parseFloat(f.amount.value)||0, rec=Math.min(parseFloat(f.received.value)||0,amount);
+    var data={client:f.client.value.trim(),event:f.event.value.trim(),date:f.date.value,amount:amount,received:rec,note:f.note.value.trim()};
+    if(editId){
+      var w=works.filter(function(x){return x.id===editId})[0];
+      if(w){Object.assign(w,data); if(w.received>=w.amount&&!w.paidOn)w.paidOn=today(); if(w.received<w.amount)w.paidOn=""}
+    }else{
+      data.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      data.paidOn=rec>=amount&&amount>0?today():"";
+      works.push(data);
+    }
+    save();render();
+  });
+  document.querySelector(".tabs").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b)return;
+    filter=b.dataset.f;
+    this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
+    render();
+  });
+  $("q").addEventListener("input",render);
+  $("cur").addEventListener("change",function(){cur=this.value;try{localStorage.setItem(CK,cur)}catch(e){}render()});
+  render();
+})();
+</script>
+</body>
+</html>
