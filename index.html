@@ -106,7 +106,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
       <button data-f="unpaid" aria-pressed="false">Unpaid</button>
       <button data-f="paid" aria-pressed="false">Paid</button>
     </div>
-    <input class="search" id="q" type="search" placeholder="Search event or name" aria-label="Search">
+    <input class="search" id="q" type="search" placeholder="Search event or venue" aria-label="Search">
     <button class="btn" id="add">Add work</button>
   </div>
   <div class="list" id="list"></div>
@@ -118,7 +118,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
     <h2 id="dt">Add work</h2>
     <label>Type of event<input name="event" required list="evs" placeholder="Wedding, Holud, Reception…" maxlength="80"></label>
     <datalist id="evs"><option value="Wedding"><option value="Holud"><option value="Engagement"><option value="Reception"><option value="Pre-wedding shoot"><option value="Bridal shoot"><option value="Birthday"><option value="Corporate"></datalist>
-    <label>Couple or client name (optional)<input name="client" maxlength="80"></label>
+    <label>Venue<input name="venue" maxlength="100" placeholder="Hall, hotel or location"></label>
     <div class="two">
       <label>Event date<input name="date" type="date" required></label>
       <label>Total amount<input name="amount" type="number" min="0" step="any" required></label>
@@ -155,7 +155,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
       var s=status(w);
       if(filter==="paid"&&s!=="paid")return false;
       if(filter==="unpaid"&&s==="paid")return false;
-      return !q||(w.client+" "+w.event).toLowerCase().indexOf(q)>-1;
+      return !q||(w.event+" "+(w.venue||"")+" "+(w.client||"")).toLowerCase().indexOf(q)>-1;
     });
     if(!rows.length){
       $("list").innerHTML='<div class="empty">'+(works.length?"No jobs match this view.":"No work added yet. Add your first wedding to start tracking payments.")+"</div>";
@@ -165,7 +165,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
       var s=status(w), due=Math.max(w.amount-w.received,0);
       var label=s==="paid"?"Paid":(s==="partial"?"Part paid":"Unpaid");
       return '<article class="row '+s+'" data-id="'+w.id+'">'+
-        '<div><h2>'+esc(w.event||w.client)+'</h2><div class="meta">'+esc(w.event&&w.client?w.client+", ":"")+fdate(w.date)+(w.paidOn&&s==="paid"?" (paid "+fdate(w.paidOn)+")":"")+'</div>'+
+        '<div><h2>'+esc(w.event||w.client)+'</h2><div class="meta">'+esc(w.venue?w.venue+", ":"")+fdate(w.date)+(w.paidOn&&s==="paid"?" (paid "+fdate(w.paidOn)+")":"")+'</div>'+
         (w.note?'<div class="meta">'+esc(w.note)+'</div>':'')+'</div>'+
         '<div class="amt">'+money(w.amount)+'<small>'+(s==="paid"?"Received in full":"Due "+money(due))+'</small></div>'+
         '<div class="acts"><span class="tag">'+label+'</span>'+
@@ -188,7 +188,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
   function openForm(w){
     editId=w?w.id:null; var f=$("f"); f.reset();
     $("dt").textContent=w?"Edit work":"Add work";
-    f.client.value=w?w.client:""; f.event.value=w?w.event:""; f.date.value=w?w.date:today();
+    f.venue.value=w?(w.venue||""):""; f.event.value=w?w.event:""; f.date.value=w?w.date:today();
     f.amount.value=w?w.amount:""; f.received.value=w?w.received:0; f.note.value=w?w.note:"";
     $("dlg").showModal();
   }
@@ -196,7 +196,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
   $("cancel").onclick=function(){$("dlg").close()};
   $("f").addEventListener("submit",function(e){
     var f=$("f"), amount=parseFloat(f.amount.value)||0, rec=Math.min(parseFloat(f.received.value)||0,amount);
-    var data={client:f.client.value.trim(),event:f.event.value.trim(),date:f.date.value,amount:amount,received:rec,note:f.note.value.trim()};
+    var data={venue:f.venue.value.trim(),event:f.event.value.trim(),date:f.date.value,amount:amount,received:rec,note:f.note.value.trim()};
     if(editId){
       var w=works.filter(function(x){return x.id===editId})[0];
       if(w){Object.assign(w,data); if(w.received>=w.amount&&!w.paidOn)w.paidOn=today(); if(w.received<w.amount)w.paidOn=""}
