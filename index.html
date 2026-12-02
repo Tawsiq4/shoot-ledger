@@ -40,6 +40,7 @@ h1{margin:0;font-size:1.5rem;font-weight:700}
 .top p{margin:2px 0 0;opacity:.8;font-size:.92rem}
 select,input,textarea,button{font:inherit;color:inherit}
 .cur{background:transparent;border:1px solid rgba(234,238,218,.4);color:var(--on-dark);border-radius:8px;padding:6px 8px}
+button.cur{cursor:pointer}
 .cur option{color:#2C3317}
 .hero{margin-top:32px}
 .hero small{display:block;opacity:.8;font-size:.95rem}
@@ -51,7 +52,7 @@ main{margin:-48px auto 40px;padding:0 20px}
 .stat b{display:block;font-family:Fraunces,Georgia,serif;font-size:1.4rem}
 .bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
-.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 12px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
 .tabs button{border:0;background:none;padding:6px 12px;border-radius:7px;cursor:pointer;color:var(--muted)}
 .tabs button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
@@ -72,6 +73,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .acts .del{color:var(--danger);margin-left:auto}
 .tag{font-size:.82rem;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--mute)}
 .paid .tag{color:var(--paid)} .partial .tag{color:var(--warn)} .unpaid .tag{color:var(--danger)}
+.vt{width:max-content;margin-top:22px}.mon{font-family:Fraunces,Georgia,serif;margin:14px 0 2px;color:var(--muted);font-size:1rem}.row.sc{grid-template-columns:auto 1fr;justify-content:start}.dt{text-align:center;background:var(--primary);color:var(--on-primary);border-radius:10px;padding:6px 12px;line-height:1.15}.dt b{display:block;font-family:Fraunces,Georgia,serif;font-size:1.5rem}.dt span{font-size:.8rem}
 .empty{text-align:center;color:var(--muted);padding:36px 12px;border:1px dashed var(--line);border-radius:12px}
 dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(440px,92vw)}
 dialog::backdrop{background:rgba(30,36,14,.55)}
@@ -89,7 +91,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
 <header><div class="wrap">
   <div class="top">
     <div><h1>Shoot Ledger</h1><p>Weddings booked, money owed, money received.</p></div>
-    <select class="cur" id="cur" aria-label="Currency"><option>৳</option><option>$</option><option>€</option><option>£</option><option>₹</option></select>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="cur" id="auth" type="button">Sign in with Google</button><select class="cur" id="cur" aria-label="Currency"><option>৳</option><option>$</option><option>€</option><option>£</option><option>₹</option></select></div>
   </div>
   <div class="hero"><small>Still to collect</small><div class="big" id="due">0</div></div>
 </div></header>
@@ -100,8 +102,9 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
     <div class="stat"><span>Total booked</span><b id="tot">0</b><span id="cnt"></span></div>
   </section>
 
+  <div class="tabs vt" id="vtabs" role="group" aria-label="View"><button data-v="pay" aria-pressed="true">Payments</button><button data-v="sched" aria-pressed="false">Schedule</button></div>
   <div class="tools">
-    <div class="tabs" role="group" aria-label="Filter">
+    <div class="tabs" id="ftabs" role="group" aria-label="Filter">
       <button data-f="all" aria-pressed="true">All</button>
       <button data-f="unpaid" aria-pressed="false">Unpaid</button>
       <button data-f="paid" aria-pressed="false">Paid</button>
@@ -111,7 +114,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
   </div>
   <div class="list" id="list"></div>
 </div></main>
-<footer>Saved in this browser only. Use the same device and browser to see your list again.</footer>
+<footer id="sync">Saved in this browser only.</footer>
 
 <dialog id="dlg">
   <form method="dialog" id="f">
@@ -123,25 +126,48 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
       <label>Event date<input name="date" type="date" required></label>
       <label>Total amount<input name="amount" type="number" min="0" step="any" required></label>
     </div>
+    <label>Start time (optional)<input name="time" type="time"></label>
     <label>Advance already received<input name="received" type="number" min="0" step="any" value="0"></label>
     <label>Note<textarea name="note" rows="2" maxlength="200"></textarea></label>
     <div class="end"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn" id="save">Save work</button></div>
   </form>
 </dialog>
 
-<script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== PASTE YOUR FIREBASE SETTINGS HERE (Firebase console > Project settings > Your apps) ===== */
+const FB={
+  apiKey:"YOUR_API_KEY",
+  authDomain:"YOUR_PROJECT_ID.firebaseapp.com",
+  projectId:"YOUR_PROJECT_ID",
+  appId:"YOUR_APP_ID"
+};
+/* ================================================================================================ */
+
 (function(){
-  var KEY="shootLedger.v1", CK="shootLedger.cur";
+  var KEY="shootLedger.v1", CK="shootLedger.cur", MK="shootLedger.mig", coll=null, known={}, view="pay";
   var works=[], filter="all", editId=null, cur="৳";
   try{works=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){works=[]}
   try{cur=localStorage.getItem(CK)||"৳"}catch(e){}
   var $=function(id){return document.getElementById(id)};
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}}
+  function note(t){var n=$("sync");if(n)n.textContent=t}
+  function sj(o){return JSON.stringify(Object.keys(o).sort().map(function(k){return[k,o[k]]}))}
+  function fail(){note("Sync problem. Your changes are kept in this browser for now.")}
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}
+    if(!coll)return;
+    var seen={};
+    works.forEach(function(w){seen[w.id]=1;var j=sj(w);if(known[w.id]!==j){known[w.id]=j;setDoc(doc(coll,w.id),w).catch(fail)}});
+    Object.keys(known).forEach(function(id){if(!seen[id]){delete known[id];deleteDoc(doc(coll,id)).catch(fail)}});
+  }
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function money(n){return cur+" "+Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})}
   function status(w){return w.received>=w.amount?"paid":(w.received>0?"partial":"unpaid")}
   function fdate(d){var t=new Date(d+"T00:00:00");return isNaN(t)?d:t.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
-  function today(){return new Date().toISOString().slice(0,10)}
+  function today(){var t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
 
   function render(){
     var tot=0,got=0;
@@ -151,6 +177,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
     $("pct").style.width=(tot?Math.round(got/tot*100):0)+"%";
     $("cur").value=cur;
     var q=$("q").value.trim().toLowerCase();
+    $("ftabs").style.display=view==="sched"?"none":"";
+    if(view==="sched"){sched(q);return}
     var rows=works.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).filter(function(w){
       var s=status(w);
       if(filter==="paid"&&s!=="paid")return false;
@@ -189,14 +217,14 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
     editId=w?w.id:null; var f=$("f"); f.reset();
     $("dt").textContent=w?"Edit work":"Add work";
     f.venue.value=w?(w.venue||""):""; f.event.value=w?w.event:""; f.date.value=w?w.date:today();
-    f.amount.value=w?w.amount:""; f.received.value=w?w.received:0; f.note.value=w?w.note:"";
+    f.amount.value=w?w.amount:""; f.received.value=w?w.received:0; f.note.value=w?w.note:""; f.time.value=w?(w.time||""):"";
     $("dlg").showModal();
   }
   $("add").onclick=function(){openForm(null)};
   $("cancel").onclick=function(){$("dlg").close()};
   $("f").addEventListener("submit",function(e){
     var f=$("f"), amount=parseFloat(f.amount.value)||0, rec=Math.min(parseFloat(f.received.value)||0,amount);
-    var data={venue:f.venue.value.trim(),event:f.event.value.trim(),date:f.date.value,amount:amount,received:rec,note:f.note.value.trim()};
+    var data={venue:f.venue.value.trim(),time:f.time.value,event:f.event.value.trim(),date:f.date.value,amount:amount,received:rec,note:f.note.value.trim()};
     if(editId){
       var w=works.filter(function(x){return x.id===editId})[0];
       if(w){Object.assign(w,data); if(w.received>=w.amount&&!w.paidOn)w.paidOn=today(); if(w.received<w.amount)w.paidOn=""}
@@ -207,13 +235,64 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 20px 32px
     }
     save();render();
   });
-  document.querySelector(".tabs").addEventListener("click",function(e){
+  $("ftabs").addEventListener("click",function(e){
     var b=e.target.closest("button"); if(!b)return;
     filter=b.dataset.f;
     this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
     render();
   });
   $("q").addEventListener("input",render);
+  $("vtabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;view=b.dataset.v;this.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render()});
+  function ft(t){var p=t.split(":"),h=+p[0];return (h%12||12)+":"+p[1]+" "+(h<12?"AM":"PM")}
+  function days(d){return Math.round((new Date(d+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5)}
+  function sched(q){
+    var t=today(), up=works.filter(function(w){return w.date>=t&&(!q||(w.event+" "+(w.venue||"")).toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return (a.date+(a.time||"")).localeCompare(b.date+(b.time||""))});
+    if(!up.length){$("list").innerHTML='<div class="empty">No upcoming shoots. Add a work with a future date and it will appear here.</div>';return}
+    var out="",mon="";
+    up.forEach(function(w){
+      var m=new Date(w.date+"T00:00:00"), ml=m.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+      if(ml!==mon){mon=ml;out+='<h3 class="mon">'+esc(ml)+'</h3>'}
+      var n=days(w.date), cd=n===0?"Today":(n===1?"Tomorrow":"In "+n+" days"), s=status(w), due=Math.max(w.amount-w.received,0);
+      var where=[w.time?ft(w.time):"",w.venue||""].filter(Boolean).join(" \u00b7 ");
+      out+='<article class="row sc '+s+'" data-id="'+w.id+'"><div class="dt"><b>'+m.getDate()+'</b><span>'+esc(m.toLocaleDateString(undefined,{weekday:"short"}))+'</span></div>'+
+        '<div><h2>'+esc(w.event||w.client)+'</h2>'+(where?'<div class="meta">'+esc(where)+'</div>':'')+'<div class="meta">'+cd+' \u00b7 '+(s==="paid"?"Paid in full":"Due "+money(due))+'</div></div>'+
+        '<div class="acts">'+(s!=="paid"?'<button class="pay" data-a="pay">Mark as paid</button>':'')+'<button data-a="edit">Edit</button></div></article>';
+    });
+    $("list").innerHTML=out;
+  }
+  if(!FB.apiKey||FB.apiKey==="YOUR_API_KEY"){
+    $("auth").style.display="none";
+    note("Saved in this browser only. Add your Firebase settings to turn on Google sign-in.");
+  }else{
+    var app=initializeApp(FB), auth=getAuth(app), fs=getFirestore(app), unsub=null;
+    $("auth").onclick=function(){
+      if(auth.currentUser){signOut(auth).then(function(){works=[];try{localStorage.removeItem(KEY)}catch(e){}render()})}
+      else{signInWithPopup(auth,new GoogleAuthProvider()).catch(function(){note("Sign-in was cancelled or failed.")})}
+    };
+    onAuthStateChanged(auth,function(u){
+      if(unsub){unsub();unsub=null}
+      coll=null;known={};
+      if(!u){$("auth").textContent="Sign in with Google";note("Not signed in. Saved in this browser only.");return}
+      $("auth").textContent="Sign out ("+(u.displayName||u.email||"you")+")";
+      var c=collection(fs,"users",u.uid,"works"), mk=MK+u.uid;
+      unsub=onSnapshot(c,function(snap){
+        if(!coll){
+          if(snap.metadata.fromCache&&snap.empty)return;
+          coll=c;
+          var done=false;try{done=localStorage.getItem(mk)==="1"}catch(e){}
+          try{localStorage.setItem(mk,"1")}catch(e){}
+          if(snap.empty&&works.length&&!done){
+            works.forEach(function(w){known[w.id]=sj(w);setDoc(doc(c,w.id),w).catch(fail)});
+            note("Synced to your Google account");return;
+          }
+        }
+        known={};
+        works=snap.docs.map(function(d){var x=d.data();x.id=d.id;known[x.id]=sj(x);return x});
+        try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}
+        note("Synced to your Google account");render();
+      },fail);
+    });
+  }
   $("cur").addEventListener("change",function(){cur=this.value;try{localStorage.setItem(CK,cur)}catch(e){}render()});
   render();
 })();
